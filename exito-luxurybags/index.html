@@ -126,6 +126,10 @@ figure{background:#f6f5f2}
 .frame-B041{background:white}
 .frame-B041 img{clip-path:polygon(37% 0,100% 0,100% 100%,0 100%,0 14%,37% 14%)}
 
+.sold-frame{position:relative}
+.sold-frame::after{content:attr(data-label);position:absolute;inset:0;background:rgba(20,23,20,.42);color:#fff;display:grid;place-items:center;font:normal clamp(19px,2vw,27px) Georgia,serif;letter-spacing:.23em;text-indent:.23em;text-shadow:0 1px 6px #0006}
+.sold-frame img{filter:saturate(.55)}
+
 .grade{display:block;font:13px/1.45 Arial;color:#234639;margin:7px 0 0}.grade.review{color:#8e441c}.grading{margin-top:14px;font:14px/1.55 Arial;color:#29443a}.grading summary{cursor:pointer;text-decoration:underline;text-underline-offset:4px}.grading p{max-width:none}.grading strong{font-weight:600}.card .grade{font-size:12px}
 
 .grades{padding-top:32px;scroll-margin-top:16px}
@@ -193,11 +197,11 @@ function show({name,items,intro,demo,allStyles}){
 $('#error').hidden=true;$('main').hidden=false;
 
 if(name){$('h1').hidden=false;$('h1').innerHTML='Selected for <i>'+esc(name)+'</i>'}
-const photo=x=>demo?'<span class="shot" style="--pos:'+x.pos+'"></span>':'<span class="frame frame-'+esc(x.id)+'"><img alt="'+esc(x.title)+'" src="'+x.image+'"></span>';
+const photo=x=>demo?'<span class="shot" style="--pos:'+x.pos+'"></span>':'<span class="frame frame-'+esc(x.id)+(x.status==='Sold'?' sold-frame" data-label="SOLD':'')+'"><img alt="'+esc(x.title)+'" src="'+x.image+'"></span>';
 
 const saved=$('#saved'),modal=$('dialog'),storage='rejoy:'+location.pathname.replace(/all-styles[.]html$/,'index.html');
 const mode=$('#mode'),search=$('#search'),catalog=items.some(x=>x.status);
-mode.hidden=!catalog||!!name||items.every(x=>x.status==='Enquire')
+mode.hidden=!catalog||!!name||items.every(x=>['Enquire','Sold'].includes(x.status))
 const grades=$('#gradeFilter')
 for(const key of ['S','A','AB','B']){
  const n=items.filter(x=>x.grade===key).length
@@ -209,17 +213,17 @@ for(const [key,label] of [['Enquire','Enquiries'],['Reference','Reference photos
  const n=items.filter(x=>key==='All'||x.status===key).length
  if(n)mode.add(new Option(label+' ('+n+')',key))
 }
-if(allStyles)mode.value='All'
+if(allStyles||mode.hidden)mode.value='All'
 mode.onchange=()=>{page=1;filter='All';only=false;render()}
 search.oninput=()=>{page=1;render()}
 const size=12;let page=1;saved.hidden=false;let filter='All',only=false,marks=new Set();
-try{marks=new Set(JSON.parse(localStorage.getItem(storage)||'[]').filter(id=>items.some(x=>x.id===id)))}catch{}
+try{marks=new Set(JSON.parse(localStorage.getItem(storage)||'[]').filter(id=>items.some(x=>x.id===id&&x.status!=='Sold')))}catch{}
 function toggle(x){marks.has(x.id)?marks.delete(x.id):marks.add(x.id);try{localStorage.setItem(storage,JSON.stringify([...marks]))}catch{}render()}
 const gradeLine=x=>x.grade?'<span class="grade '+(['C','?'].includes(x.grade)?'review':'')+'">'+(x.grade==='?'?'Condition pending':'EXITO '+esc(x.label))+'</span>':'';
 const guide=`<details class="grading"><summary>EXITO condition guide</summary><p><strong>S · Like new</strong> — No visible signs of use.<br><strong>A · Excellent</strong> — Minimal signs of handling.<br><strong>AB · Very good</strong> — Minor scuffs or localised marks.<br><strong>B · Good</strong> — Noticeable wear, stains or shape changes.<br><strong>C · Fair</strong> — Significant damage. Check for repairs before use.</p></details>`
 function details(x){
 $('#detail').innerHTML=photo(x)+'<aside><small>'+esc(x.category)+' · '+esc(x.id)+'</small><h3 id="item">'+esc(x.title)+'</h3>'+esc(x.price)+gradeLine(x)+'<p class="fees">Prices in USD. Shipping and any customs duties are separate.</p>'+(x.grade?guide:'')+'<dl>'+Object.entries(x.details).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><button></button></aside>';
-const b=$('aside button'),label=()=>b.textContent=marks.has(x.id)?'Remove from saved':'Save this piece';label();b.onclick=()=>{toggle(x);label()};modal.showModal();modal.scrollTop=0
+const b=$('aside button');if(x.status==='Sold'){b.replaceWith('SOLD');modal.showModal();modal.scrollTop=0;return}const label=()=>b.textContent=marks.has(x.id)?'Remove from saved':'Save this piece';label();b.onclick=()=>{toggle(x);label()};modal.showModal();modal.scrollTop=0
 }
 $('#close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal)modal.close()};
 saved.onclick=()=>{only=!only;grades.value='';search.value='';filter='All';page=1;render()};
@@ -260,8 +264,8 @@ if(count>1){
 }
 for(const x of selection.slice(start,end)){
 const el=document.createElement('article');
-el.innerHTML='<button class="card"><figure>'+photo(x)+'</figure><small>'+esc(x.category)+' · '+esc(x.id)+'</small><h3>'+esc(x.title)+'</h3>'+esc(x.price)+gradeLine(x)+(x.status?'<span class="flag">'+({Enquire:x.grade==='C'?'Inspect before ordering':'Check availability',Archive:'Archive · Similar on request',Reference:'Reference photo'})[x.status]+'</span>':'')+'</button><button class="mark" aria-label="Save '+esc(x.title)+'" aria-pressed="'+marks.has(x.id)+'">'+icon+'</button>';
-el.firstChild.onclick=()=>details(x);el.lastChild.onclick=()=>toggle(x);grid.append(el)}
+el.innerHTML='<button class="card"><figure>'+photo(x)+'</figure><small>'+esc(x.category)+' · '+esc(x.id)+'</small><h3>'+esc(x.title)+'</h3>'+esc(x.price)+gradeLine(x)+(x.status&&x.status!=='Sold'?'<span class="flag">'+({Enquire:x.grade==='C'?'Inspect before ordering':'Check availability',Archive:'Archive · Similar on request',Reference:'Reference photo'})[x.status]+'</span>':'')+'</button><button class="mark" aria-label="Save '+esc(x.title)+'" aria-pressed="'+marks.has(x.id)+'">'+icon+'</button>';
+el.firstChild.onclick=()=>details(x);if(x.status==='Sold'){el.lastChild.remove();el.firstChild.setAttribute('aria-label',x.title+' · SOLD')}else el.lastChild.onclick=()=>toggle(x);grid.append(el)}
 $('#empty').textContent=(q||grades.value)&&!only?'No matches. Try another style or collection.':'Tap the bookmark on a piece to save it here.'
 $('#empty').hidden=!!grid.children.length
 }render()}
