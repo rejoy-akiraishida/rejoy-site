@@ -115,10 +115,13 @@ body{background:#f9f8f3;color:#142535}header{height:74px;gap:42px}header .logo{f
 #jp-types{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #jp-types button{font-size:13px;border:1px solid #bdb3a4;padding:7px 10px;border-radius:20px}
 #jp-types button[aria-pressed=true]{background:#142a3c;color:white;border-color:#142a3c}
+.wholesale-label{display:block;font:600 13px/1.4 Arial,sans-serif;color:#78532e;margin:8px 0 2px}
+aside .wholesale-label{font-size:14px}
+.wholesale-amount{font-weight:700;white-space:nowrap}
 </style>
 <header class="wrap"><a class="logo" href="#" id="home">EXITO</a><div class="menu"><a href="#lineup">Collection</a><a href="#order-title">How to order</a></div></header>
 <main hidden><section><div class="wrap"><div class="sub">Tamba, Japan &nbsp; / &nbsp; Wholesale</div><h1>Japanese Vintage<br>Shop <i></i></h1><p></p><a class="go" href="#lineup">Explore the collection &nbsp; ↓</a></div><div class="cover" role="img" aria-label="Vintage college sweatshirt, worn denim and a varsity jacket"><button id="featured">FEATURED DENIM &nbsp; ↗</button></div></section>
-<div class="wrap"><div class="row" id="lineup"><h2 tabindex="-1">Collection</h2><nav aria-label="Categories"></nav></div><div id="jp-note" hidden><strong>Japan Limited</strong><p>Explore Japanese shop releases, concert tees and pieces made in Japan. Release details come from sellers. Production in Japan alone does not imply exclusive distribution.</p><div id="jp-types" role="group" aria-label="Japan selection"><button>All Japan</button><button>Store &amp; Tour</button><button>Made in Japan</button></div></div><p class="fees">Prices in USD. Shipping and customs duties are paid by the buyer. Please confirm availability before ordering.</p><div class="tools"><input id="query" type="search" aria-label="Search by item, size or ID" placeholder="Item, size or ID"><select id="sort" aria-label="Sort collection"><option value="featured">Featured</option><option value="new">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div><div id="grid"></div><div class="no-results" hidden>No matching pieces. <button id="reset">Clear filters</button></div><nav aria-label="Product pages" id="pages" hidden></nav><output id="range" aria-live="polite" hidden></output></div><div class="order" role="region" aria-labelledby="order-title">
+<div class="wrap"><div class="row" id="lineup"><h2 tabindex="-1">Collection</h2><nav aria-label="Categories"></nav></div><div id="jp-note" hidden><strong>Japan Limited</strong><p>Explore Japanese shop releases, concert tees and pieces made in Japan. Release details come from sellers. Production in Japan alone does not imply exclusive distribution.</p><div id="jp-types" role="group" aria-label="Japan selection"><button>All Japan</button><button>Store &amp; Tour</button><button>Made in Japan</button></div></div><p class="fees">All prices are wholesale, in USD per piece. Shipping and customs duties are separate. Please confirm availability before ordering.</p><div class="tools"><input id="query" type="search" aria-label="Search by item, size or ID" placeholder="Item, size or ID"><select id="sort" aria-label="Sort collection"><option value="featured">Featured</option><option value="new">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div><div id="grid"></div><div class="no-results" hidden>No matching pieces. <button id="reset">Clear filters</button></div><nav aria-label="Product pages" id="pages" hidden></nav><output id="range" aria-live="polite" hidden></output></div><div class="order" role="region" aria-labelledby="order-title">
 <h2 id="order-title">How to Order</h2>
 <ol>
 <li><h3>Send us a message</h3><p>Send us item IDs or screenshots by email or WhatsApp. Include your destination so we can quote shipping.</p><div class="contact-links"><a href="mailto:akira.ishida@rejoy.jp">akira.ishida@rejoy.jp</a><button type="button" id="whatsapp">WhatsApp</button></div></li>
@@ -136,7 +139,7 @@ body{background:#f9f8f3;color:#142535}header{height:74px;gap:42px}header .logo{f
 <details><summary>Where can I find condition and size information?</summary><p>You’ll find these details on each product page.</p></details>
 <details><summary>Can I order several pieces together?</summary><p>Yes, you can.</p></details>
 <details><summary>How do I pay?</summary><p>We’ll send you the order form once you approve the selection and total. You can pay via Wise or PayPal.</p></details>
-<details><summary>What does the listed price include?</summary><p>Prices are in US dollars per piece. You pay shipping and any customs duties separately. We’ll quote shipping based on your destination and selection.</p></details>
+<details><summary>Are the listed prices wholesale?</summary><p>Yes. Every price is a wholesale price in US dollars per piece. You pay shipping and any customs duties separately. We’ll quote shipping based on your destination and selection.</p></details>
 <details><summary>When will my order ship?</summary><p>We’ll confirm the estimated shipping date by email or WhatsApp and send a tracking number when your order leaves Japan.</p></details>
 <details><summary>What if a piece arrives with an issue?</summary><p>Message us with the item ID and photos of the issue. We’ll review them against the listing and discuss return or refund options with you.</p></details>
 </div></div>
@@ -191,9 +194,12 @@ if(location.hash==='#japan-limited'&&items.some(isJapan)){
 }
 let release=()=>{};
 modal.onclose=()=>{if(!modal.open)release()};
+function wholesalePrice(x){
+ return '<span class="wholesale-label">Wholesale Price</span> <span class="wholesale-amount">'+esc(x.price)+'</span>'
+}
 function details(x){
 release()
-$('#detail').innerHTML='<div class="viewer"><button class="zoom" aria-label="Enlarge photo"><span class="window"><img alt="" src="'+x.image+'"></span></button><div class="controls"><button aria-label="Previous photo">‹</button><output aria-live="polite"></output><button aria-label="Next photo">›</button></div></div><aside><small>'+esc(x.category)+'</small><h3 id="item">'+esc(x.title)+'</h3>'+esc(x.price)+'<p class="fees">You are responsible for shipping costs and any customs duties.</p><p>All measurements are approximate.</p><dl>'+Object.entries(x.details).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></aside>';
+$('#detail').innerHTML='<div class="viewer"><button class="zoom" aria-label="Enlarge photo"><span class="window"><img alt="" src="'+x.image+'"></span></button><div class="controls"><button aria-label="Previous photo">‹</button><output aria-live="polite"></output><button aria-label="Next photo">›</button></div></div><aside><small>'+esc(x.category)+'</small><h3 id="item">'+esc(x.title)+'</h3>'+wholesalePrice(x)+'<p class="fees">You are responsible for shipping costs and any customs duties.</p><p>All measurements are approximate.</p><dl>'+Object.entries(x.details).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></aside>';
 const view=$('.viewer'),img=$('.viewer img'),zoom=$('.zoom'),status=$('.controls output')
 const pane=view.querySelector('.window')
 function frame(rect){
@@ -310,7 +316,7 @@ if(count>1){
 }
 for(const x of selection.slice(start,end)){
 const el=document.createElement('article');
-el.innerHTML='<button class="card"><figure><img alt="" src="'+x.image+'"></figure><small>'+esc(x.category)+' · '+esc(x.id)+'</small><h3>'+esc(x.title)+'</h3>'+esc(x.price)+(x.details.Size?' · '+esc(x.details.Size.split(' · ')[0]):'')+'</button>';
+el.innerHTML='<button class="card"><figure><img alt="" src="'+x.image+'"></figure><small>'+esc(x.category)+' · '+esc(x.id)+'</small><h3>'+esc(x.title)+'</h3>'+wholesalePrice(x)+(x.details.Size?' · '+esc(x.details.Size.split(' · ')[0]):'')+'</button>';
 if(isJapan(x)){
  const line=document.createElement('span')
  line.className='jp-name';line.textContent=x.details[japan]
