@@ -49,7 +49,7 @@
 <div class="line" id="lineup"><h2 tabindex="-1">Product lineup</h2><label class=search><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><circle cx=10 cy=10 r="7"/><path d="M15 15l7 7"/></svg><input type=search id=q placeholder="Search by part number, product or brand" aria-label=Search></label>
 <select aria-label=Brand id=brand><option value="">All brands</option></select><select aria-label=Sort id=sorter><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option></select></div>
 <select id=categoryMenu aria-label="Category"></select><nav id=tabs aria-label="Product categories"></nav>
-<div class="note"><b id=count aria-live="polite"></b><span>Estimated prices exclude shipping, duties and taxes. Confirm pack sizes when enquiring.</span></div>
+<div class="note"><b id=count aria-live="polite"></b><label><input type="checkbox" id="photosOnly"> With photos only</label><span>Estimated prices exclude shipping, duties and taxes. Confirm pack sizes when enquiring.</span></div>
 <div id=grid></div><div id=partsList></div><div id=none hidden>No matching parts. <button id=reset>Clear filters</button> or <button id="findPart" type="button">request a part</button>.</div>
 <div id="pages" role="navigation" aria-label="Product pages"></div>
 <section class="order" id="order"><div class="eyebrow">From enquiry to delivery</div><h2>How to order</h2>
@@ -120,11 +120,12 @@
 <button id="revise" class="cta" type="button" hidden>Review enquiry</button>
 <a class="cta wa" id="fallbackWA" target="_blank" rel="noopener noreferrer" hidden>Continue on WhatsApp</a>
 </dialog>
-<script src="products.js?v=2471"></script>
+<script src="products.js?v=photos1"></script>
 <script>
 const rates={GBP:208,CAD:113,USD:156,EUR:180,AUD:104,JPY:1,SGD:121,NZD:94,HKD:20};
 let tab=0, page=1;
 const pageSize=48;
+const photoFilter=document.getElementById('photosOnly');
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 Object.keys(rates).forEach(c=>fx.add(new Option(c,c)))
 fx.value=/London|Belfast/.test(zone)?'GBP':/Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Johns|Regina|Moncton/.test(zone)?'CAD':/Tokyo/.test(zone)?'JPY':/Australia/.test(zone)?'AUD':/Singapore/.test(zone)?'SGD':/Auckland/.test(zone)?'NZD':/Hong_Kong/.test(zone)?'HKD':/Europe\/(Paris|Berlin|Madrid|Rome|Amsterdam|Dublin|Brussels|Lisbon|Vienna|Helsinki)/.test(zone)?'EUR':'USD';
@@ -133,13 +134,13 @@ const norm=x=>x.normalize('NFKC').toLowerCase().replace(/[-\s.・]/g,'')
 const searchIndex=products.map(([s,n,v,_,__,b,c])=>norm([s,n,v,brands[b],cats[c+1]].join(' ')))
 const hasPrice=i=>products[i][3]!=null
 const price=v=>v==null?'<div class="cost ask">On request</div>':'<div class=cost>'+new Intl.NumberFormat('en-GB',{style:'currency',currency:fx.value}).format(v/rates[fx.value])+' </div>';
-const photo=(i,arrow=false)=>'<div class=photo><img alt="'+products[i][0]+'" src="'+products[i][4]+'">'+(arrow?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5h14v14"/></svg>':'')+'</div>';
+const photo=(i,arrow=false)=>'<div class=photo><img '+(arrow?'loading="lazy" ':'')+'alt="'+products[i][0]+'" src="'+products[i][4]+'">'+(arrow?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5h14v14"/></svg>':'')+'</div>';
 cats.forEach((c,i)=>{categoryMenu.add(new Option(c,i));let b=document.createElement('button');b.textContent=c;b.onclick=()=>{tab=i;page=1;render()};tabs.append(b)})
 function render(){
 quoteLinks(emailGeneral,waGeneral,[])
 Array.from(tabs.children).forEach((b,i)=>{b.className=i===tab?'on':'';b.setAttribute('aria-pressed',i===tab)})
 const terms=q.value.trim().split(/\s+/).map(norm)
-let pool=products.map((_,i)=>i).filter(i=>(brand.value===''||+brand.value===products[i][5])&&terms.every(w=>searchIndex[i].includes(w)))
+let pool=products.map((_,i)=>i).filter(i=>(!photoFilter.checked||products[i][4])&&(brand.value===''||+brand.value===products[i][5])&&terms.every(w=>searchIndex[i].includes(w)))
 categoryMenu.value=String(tab)
 const byCategory=i=>pool.filter(id=>!i||products[id][6]===i-1)
 Array.from(tabs.children).forEach((button,i)=>{
@@ -150,6 +151,7 @@ Array.from(tabs.children).forEach((button,i)=>{
  categoryMenu.options[i].disabled=!n
 })
 let ids=byCategory(tab)
+if(!sorter.selectedIndex)ids.sort((a,b)=>Number(!!products[b][4])-Number(!!products[a][4]))
 if(sorter.selectedIndex)ids.sort((i,j)=>hasPrice(i)!==hasPrice(j)?Number(hasPrice(j))-Number(hasPrice(i)):(products[i][3]-products[j][3])*(sorter.selectedIndex===1?1:-1))
 const total=Math.ceil(ids.length/pageSize)
 page=Math.min(page,total||1)
@@ -184,7 +186,7 @@ if(total>1){
  pageButton('›',page+1,'Next page')
 }
 const slice=ids.slice(start,start+pageSize)
-const featured=sorter.selectedIndex===0?slice.filter(i=>products[i][4]).slice(0,12):[]
+const featured=sorter.selectedIndex===0||photoFilter.checked?slice.filter(i=>products[i][4]):[]
 const rest=slice.filter(i=>!featured.includes(i))
 grid.hidden=!featured.length
 partsList.hidden=!rest.length
@@ -202,15 +204,15 @@ function quoteLinks(trigger, whatsapp, lines){
 function showPart(i){
 let [s,n,v,p,_,b,c]=products[i];
 info.classList.toggle('textOnly',!products[i][4])
-info.innerHTML=(products[i][4]?photo(i):'')+'<section><div class=brand>'+brands[b]+'</div><h2>'+s+'</h2>'+n+'<p>'+cats[c+1]+(v?'<br>'+v:'')+'</p>'+price(p)+'<p>We’ll confirm the exact model, pack size, price and shipping before payment. Import duties and taxes are excluded.</p><div class="channels"><button id=mail class=cta>Request a quote</button><a id=waPart class="cta wa" target="_blank" rel="noopener noreferrer">WhatsApp</a></div><small>We source and ship after payment via Wise or PayPal. '+(products[i][4]?'Reference photo only.':'')+'</small></section>';
+info.innerHTML=(products[i][4]?photo(i):'')+'<section><div class=brand>'+brands[b]+'</div><h2>'+s+'</h2>'+n+'<p>'+cats[c+1]+(v?'<br>'+v:'')+'</p>'+price(p)+'<p>We’ll confirm the exact model, pack size, price and shipping before payment. Import duties and taxes are excluded.</p><div class="channels"><button id=mail class=cta>Request a quote</button><a id=waPart class="cta wa" target="_blank" rel="noopener noreferrer">WhatsApp</a></div><small>We source and ship after payment via Wise or PayPal. '+(products[i][4]?'Reference photo only. Dimensions may vary by model.':'')+'</small></section>';
 quoteLinks(mail,waPart,[brands[b]+' '+s+' – '+n,v].filter(Boolean))
 detail.showModal();detail.scrollTop=0
 }
 detail.onclick=e=>{if(e.target===detail)detail.close()};q.oninput=brand.onchange=()=>{page=1;render()}
 categoryMenu.onchange=()=>{tab=+categoryMenu.value;page=1;render()}
-sorter.onchange=()=>{page=1;render()}
+photoFilter.onchange=sorter.onchange=()=>{page=1;render()}
 fx.onchange=render
-document.getElementById('reset').onclick=()=>{q.value=brand.value='';tab=0;q.oninput()}
+document.getElementById('reset').onclick=()=>{photoFilter.checked=false;q.value=brand.value='';tab=0;q.oninput()}
 render()
 
 const fields=quoteForm.elements
