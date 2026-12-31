@@ -101,9 +101,7 @@
 <dialog id="enquiry" aria-labelledby="formTitle">
 <button id="dismiss" type="button" aria-label="Close enquiry">×</button>
 <h2 id="formTitle">Request a quote</h2>
-<form novalidate id="quoteForm" method="post" action="https://formsubmit.co/ajax/akira.ishida@rejoy.jp">
-<input type="hidden" name="_subject" value="Japan HVAC Supply | Trade enquiry">
-<input type="hidden" name="_url" value="https://rejoy.jp/japan-hvac-supply/">
+<form novalidate id="quoteForm" method="post" action="https://script.google.com/macros/s/AKfycbwN3esA80p-Fjs62wgFbK9lSONyTE0OymVembsOSuojBvQsAsD2vP4cI6M6o8Lx-sWYeA/exec">
 <input type="hidden" name="Currency" id="currencyRequest">
 <input type="text" name="_honey" hidden tabindex="-1" autocomplete="off">
 <label>Name<input name="name" autocomplete="name" maxlength="100" required></label>
@@ -111,10 +109,10 @@
 <label>Part number or product (optional)<input name="Product" id="requestedPart" maxlength="240"></label>
 <label>Country and postcode (optional)<input name="Destination" maxlength="120"></label>
 <label>Message<textarea name="message" required maxlength="1200" rows="3" placeholder="What parts do you need?"></textarea></label>
-<small>FormSubmit forwards your enquiry to REJOY. We’ll reply by email. Please leave out payment details.</small>
+<small>REJOY receives your enquiry via Google Apps Script. We’ll reply by email. Please leave out payment details.</small>
 <button class="cta" id="sendRequest" type="submit">Send enquiry</button>
 </form>
-<p id="deliveryIntro" hidden>フォームの動作確認用です。注文は発生しません。ボタンを押すとテスト内容をFormSubmitへ送信します。</p>
+<p id="deliveryIntro" hidden>フォームの動作確認用です。注文は発生しません。ボタンを押すとテスト内容をGoogle Apps Scriptへ送信します。</p>
 <button id="testNow" class="cta" type="button" hidden>テスト送信</button>
 <p role="status" aria-live="polite" tabindex="-1" id="resultText"></p>
 <button id="revise" class="cta" type="button" hidden>Review enquiry</button>
@@ -258,8 +256,8 @@ async function submitEnquiry(test){
  if(test){
   data.set('name','Japan HVAC Supply')
   data.set('message','Test message for Japan HVAC Supply. No order.')
-  data.set('_subject','Japan HVAC Supply | Delivery test')
-  data.set('_url','https://rejoy.jp/japan-hvac-supply/')
+  data.set('email','test@example.com')
+  data.set('Product','Delivery test')
  }else{
   const invalid=[['name','Enter your name.'],['email','Enter a valid reply email.'],['message','Enter a message.']].find(([key])=>{
    const field=fields.namedItem(key)
@@ -281,29 +279,26 @@ async function submitEnquiry(test){
  }
  sending=true
  dismiss.disabled=true
- showStatus('pending',test?'送信中…':'Sending…',test?'FormSubmitの応答を待っています。最大15秒で結果を表示します。':'Waiting for confirmation. This can take up to 15 seconds.')
+ showStatus('pending',test?'送信中…':'Sending…',test?'Google Apps Scriptの応答を待っています。最大15秒で結果を表示します。':'Waiting for confirmation. This can take up to 15 seconds.')
  let status='通信エラー'
  let reason=''
- let activation=false
  let timer
  try{
   const controller=new AbortController()
   timer=setTimeout(()=>controller.abort(),15000)
   const response=await fetch(quoteForm.action,{
-   method:'POST',headers:{Accept:'application/json'},body:data,signal:controller.signal
+   method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(data),credentials:'omit',signal:controller.signal
   })
   status='HTTP '+response.status
   const result=await response.json()
   reason=String(result.message||'').slice(0,240)
-  activation=/activat|confirm your email|verify your email/i.test(reason)
-  if(!response.ok||String(result.success)!=='true'||activation)throw Error()
+  if(!response.ok||result.success!==true)throw Error()
   if(!test)quoteForm.reset()
-  showStatus('ok',test?'テスト送信を受け付けました':'Enquiry submitted',test?'FormSubmitがリクエストを受け付けました。受信箱と迷惑メールを確認してください。メールの到着はまだ確認できていません。':'Thank you. We’ll reply by email.')
+  showStatus('ok',test?'テスト送信を受け付けました':'Enquiry submitted',test?'メール送信処理が完了しました。受信箱と迷惑メールを確認してください。':'Thank you. We’ll reply by email.')
  }catch(error){
   if(error.name==='AbortError')status='タイムアウト（15秒）'
   if(test){
-   showStatus('error',activation?'メール認証が必要です':'送信を確認できませんでした',
-    (activation?'受信箱と迷惑メールを確認し、確認メールから有効化してください。':'')+status+' — '+(reason||'FormSubmitから有効な応答がありませんでした。'))
+   showStatus('error','送信を確認できませんでした',status+' — '+(reason||'Google Apps Scriptから有効な応答がありませんでした。'))
   }else{
    showStatus('error','Delivery not confirmed','Your message has been kept. Review it and try again, or continue on WhatsApp.')
   }
