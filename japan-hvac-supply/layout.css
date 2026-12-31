@@ -19,7 +19,7 @@ main h2{font-size:clamp(26px,2.3vw,34px);letter-spacing:-1px;margin:10px 0 16px}
 .line select{height:42px}
 #tabs{flex-wrap:wrap;gap:0 26px}
 .note{display:flex;justify-content:space-between;color:#596879;font-size:13px;margin:16px 0}
-#none a,#reset{display:inline;color:#b73921;text-decoration:underline;padding:0}
+#findPart,#reset{display:inline;color:#b73921;text-decoration:underline;padding:0}
 #pages{display:flex;justify-content:center;gap:8px;margin:36px 0}
 #pages button{width:40px;height:40px;border:1px solid #dce2e7;border-radius:3px}
 #pages button[aria-current],#pages button:hover:enabled{background:#122c45;color:white}
@@ -158,3 +158,8 @@ button.cta{border:0}
 #enquiry[data-state=ok] #resultText{background:#e5f6ee;border-color:#08734f;color:#095a40}
 #enquiry:is([data-state=error],[data-state=invalid]) #resultText{background:#fff0ec;border-color:#cf4928;color:#8e2e1a}
 #enquiry[data-test=yes] #formTitle{font-size:20px;line-height:1.45}
+#siteHeader{position:sticky;top:0;z-index:10;background:white}
+#homeLink:hover{color:inherit}
+#headerContact:hover{color:#b73921}
+html{scroll-padding-top:112px}
+@media(max-width:760px){html{scroll-padding-top:96px}}
