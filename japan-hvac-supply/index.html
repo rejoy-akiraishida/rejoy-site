@@ -101,7 +101,7 @@
 <dialog id="enquiry" aria-labelledby="formTitle">
 <button id="dismiss" type="button" aria-label="Close enquiry">×</button>
 <h2 id="formTitle">Request a quote</h2>
-<form id="quoteForm" method="post" action="https://formsubmit.co/akira.ishida@rejoy.jp">
+<form id="quoteForm" method="post" action="https://formsubmit.co/ajax/akira.ishida@rejoy.jp">
 <input type="hidden" name="_subject" value="Japan HVAC Supply | Trade enquiry">
 <input type="hidden" name="_url" value="https://rejoy.jp/japan-hvac-supply/">
 <input type="hidden" name="Currency" id="currencyRequest">
@@ -211,7 +211,7 @@ document.getElementById('reset').onclick=()=>{q.value=brand.value='';tab=0;q.oni
 render()
 
 const fields=quoteForm.elements
-const activationMode=location.hash==='#activation-test'
+const activationMode=()=>location.hash==='#activation-test'
 let sending=false
 function openEnquiry(part='',test=false){
  if(sending)return
@@ -234,8 +234,8 @@ dismiss.onclick=()=>{if(!sending)enquiry.close()}
 enquiry.oncancel=e=>{if(sending)e.preventDefault()}
 enquiry.onclose=()=>{if(quoteForm.dataset.test==='yes')quoteForm.reset()}
 quoteForm.onsubmit=async e=>{
- if(quoteForm.dataset.test==='yes')return
  e.preventDefault()
+ const test=quoteForm.dataset.test==='yes'
  if(sending||fields.namedItem('_honey').value)return
  const data=new FormData(quoteForm)
  if(!data.get('message').trim()||!data.get('name').trim()){
@@ -248,29 +248,45 @@ quoteForm.onsubmit=async e=>{
  fallbackWA.hidden=true
  resultText.textContent=''
  const controller=new AbortController()
- const timer=setTimeout(()=>controller.abort(),18000)
+ const timer=setTimeout(()=>controller.abort(),20000)
+ let status='Network error'
+ let reason=''
+ let activation=false
  try{
-  const response=await fetch(quoteForm.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{
-   method:'POST',headers:{Accept:'application/json'},body:data,signal:controller.signal
+  if(test)data.set('_subject','Japan HVAC Supply | Delivery test')
+  const response=await fetch(quoteForm.action,{
+   method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},
+   body:JSON.stringify(Object.fromEntries(data)),signal:controller.signal
   })
+  status='HTTP '+response.status
   const result=await response.json()
-  if(!response.ok||String(result.success)!=='true'||/activat/i.test(result.message||''))throw Error()
+  reason=String(result.message||'').slice(0,300)
+  activation=/activat|confirm your email|verify your email/i.test(reason)
+  if(!response.ok||String(result.success)!=='true'||activation)throw Error()
   quoteForm.reset()
   quoteForm.hidden=true
   formTitle.textContent='Thank you'
-  resultText.textContent='Your enquiry has been submitted. We’ll reply by email.'
+  resultText.textContent=test?'FormSubmit accepted the request. Check the inbox and spam folder for an activation or test email.':'Your enquiry has been submitted. We’ll reply by email.'
  }catch{
-  resultText.textContent='We couldn’t confirm delivery. Your message is still here. Try again or send it via WhatsApp.'
+  if(controller.signal.aborted)status='Request timed out'
+  resultText.textContent=test
+   ? (activation?'Activation required. Check the receiving inbox. ':'Delivery not confirmed. ')+status+' — '+(reason||'No readable response from FormSubmit.')
+   : 'We couldn’t confirm delivery. Your message is still here. Try again or send it via WhatsApp.'
   fallbackWA.href='https://wa.me/818047044026?text='+encodeURIComponent(['Japan HVAC Supply enquiry',...Array.from(data).filter(([key,value])=>!key.startsWith('_')&&value).map(([key,value])=>key+': '+value)].join('\n'))
-  fallbackWA.hidden=false
+  fallbackWA.hidden=test
   resultText.scrollIntoView({block:'nearest'})
  }finally{
   clearTimeout(timer)
   sending=false
   sendRequest.disabled=dismiss.disabled=false
-  sendRequest.textContent='Send enquiry'
+  sendRequest.textContent=test?'Send activation test':'Send enquiry'
  }
 }
-if(activationMode)openEnquiry('',true)
-else if(location.hash==='#enquiry')openEnquiry()
+function openFromHash(){
+ if(enquiry.open||sending)return
+ if(activationMode())openEnquiry('',true)
+ else if(location.hash==='#enquiry')openEnquiry()
+}
+window.addEventListener('hashchange',openFromHash)
+openFromHash()
 </script></html>
